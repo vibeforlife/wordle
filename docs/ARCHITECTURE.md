@@ -1,0 +1,9 @@
+# Architecture
+
+Static GitHub Pages files use relative paths. The manifest starts in its own directory. No bundler, dependencies, remote API, analytics or runtime network service is required. The W artwork is original SVG with raster exports. Web Audio generates short feedback tones on demand.
+
+game.mjs validates the original guess list and cumulative answer data. Draws sample the remaining words per difficulty and exclude the last answer at rollover. A draw counts toward history even if abandoned. Only concluded games count toward statistics. Scoring consumes exact matches before misplaced letters. Keys take the strongest score seen across guesses.
+
+app.mjs handles native dialogs, both keyboards, accessible row descriptions, animation and sharing. One localStorage snapshot (wordle2) stores preferences, the puzzle, history, overall stats and the three difficulty records. The first valid snapshot inherits legacy played and won totals only. Legacy keys remain untouched. No past streaks or distributions are inferred. The finished flag and totals are written together before effects. Refresh reopens the result. Invalid snapshots fall back to legacy totals. Storage denial leaves a session-only game. Concurrent tabs can overwrite each other. Answers are local and inspectable by design.
+
+sw.js precaches a versioned allowlist, checks entries before reporting readiness, and ignores the archive. The root scope includes old/ under browser rules, but the worker does not respond to archive fetches. Installation failure leaves the previous active version intact. A waiting worker can activate after all clients close or after confirmation and successful save. Only the requesting tab reloads. Activation deletes obsolete caches with this app and scope prefix. Bump the version on asset changes and update the update simulation in tests/browser.py. Test upgrades with an unfinished game. Browser storage eviction can remove cached files.
