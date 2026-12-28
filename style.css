@@ -308,8 +308,37 @@ input {
   padding-right: 6px;
   border-radius: 4px;
 }
-#shareStatus {
-  white-space: pre-line;
+#sharePreview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  margin-bottom: 14px;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+#shareGrid {
+  display: grid;
+  grid-template-columns: repeat(5, clamp(11px, 3.5vw, 15px));
+  gap: 3px;
+}
+#shareGrid span {
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+#sharePreview [role=status] {
+  color: var(--muted);
+  font-size: 12px;
+}
+#sharePreview textarea {
+  grid-column: 1 / -1;
+  width: 100%;
+  font-size: 16px;
+}
+#content #sharePreview button {
+  padding: 0 9px;
+  margin-top: 6px;
 }
 b {
   display: inline-grid;

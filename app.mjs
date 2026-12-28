@@ -124,24 +124,59 @@ function results() {
     `<strong class="answer">${g.answer}</strong><p id="definition"></p>`,
   );
   $("definition").textContent = db.definitions[g.answer];
-  statistics(body);
-  button(body, "Share", async () => {
-    const text = share(g);
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        $("shareStatus").textContent = "Copied!";
-      }
-    } catch (e) {
-      if (e.name !== "AbortError") $("shareStatus").textContent = text;
+  const text = share(g);
+  const preview = document.createElement("section");
+  preview.id = "sharePreview";
+  const grid = document.createElement("div");
+  grid.id = "shareGrid";
+  grid.role = "img";
+  grid.setAttribute("aria-label", g.rows.map((word, i) =>
+    "Guess " + (i + 1) + ": " + score(g.answer, word).map(m => marks[m]).join(", ")
+  ).join(". "));
+  for (const word of g.rows) {
+    for (const mark of score(g.answer, word)) {
+      const tile = document.createElement("span");
+      tile.className = marks[mark];
+      grid.append(tile);
     }
-  });
-  button(body, "New game", () => reset(g.level)).className = "primary";
+  }
+  const actions = document.createElement("div");
+  const heading = document.createElement("strong");
+  heading.textContent = text.split("\n")[0];
   const status = document.createElement("div");
-  status.id = "shareStatus";
   status.role = "status";
-  body.append(status);
+  status.textContent = "No letters or answer shared";
+  actions.append(heading, status);
+  async function copyGrid() {
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Grid copied!";
+    } catch {
+      status.textContent = "Select and copy the grid below";
+      const field = document.createElement("textarea");
+      field.readOnly = true;
+      field.setAttribute("aria-label", "Result to copy");
+      field.rows = g.rows.length + 1;
+      field.value = text;
+      preview.querySelector("textarea")?.remove();
+      preview.append(field);
+      field.select();
+    }
+  }
+  if (navigator.share) {
+    button(actions, "Share", async () => {
+      try {
+        await navigator.share({ text });
+      } catch (e) {
+        if (e.name !== "AbortError") status.textContent = "Sharing unavailable. Try Copy grid.";
+      }
+    });
+  }
+  button(actions, "Copy grid", copyGrid);
+  preview.append(grid, actions);
+  body.append(preview);
+  statistics(body);
+  button(body, "New game", () => reset(g.level)).className = "primary";
 }
 function reset(level) {
   dialog.close();
