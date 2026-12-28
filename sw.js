@@ -1,5 +1,5 @@
 const prefix = "wordle-v2-" + self.registration.scope + "-";
-const version = prefix + "003";
+const version = prefix + "004";
 const files = [
   "./",
   "index.html",

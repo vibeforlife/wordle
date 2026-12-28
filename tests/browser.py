@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     expect(private.locator('i')).to_have_count(0)
     private.close()
     page=browser.new_page(has_touch=True)
+    page.add_init_script("""Object.defineProperty(navigator, 'share', {value: async ({text})=>window.shared=text});
+    Object.defineProperty(navigator, 'clipboard', {value:{writeText:async text=>window.copied=text}})""")
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.set_default_timeout(6000)
@@ -44,6 +46,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     def guess(word):
         page.keyboard.type(word)
         page.keyboard.press('Enter')
+    def check_share(result):
+        rows=state()['game']['rows']
+        expect(loc('#shareGrid span')).to_have_count(5*len(rows))
+        page.get_by_role('button',name='Share',exact=True).click()
+        page.get_by_text('Copy grid',exact=True).click()
+        text=page.evaluate('window.shared')
+        assert text==page.evaluate('window.copied')
+        title,*grid=text.splitlines()
+        assert title.endswith(result+'/6') and len(grid)==len(rows)
+        assert all(len(row)==5 and set(row)<=set('⬛🟨🟩') for row in grid)
+        assert (grid[-1]=='🟩'*5)==(result!='X')
     answer=state()['game']['answer']
     guess('SHARE' if answer!='SHARE' else 'LIGHT')
     page.tap('[data-key="T"]')
@@ -59,7 +72,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     page.click('#new')
     page.get_by_text('Keep playing').click()
     sw=root/'sw.js'
-    sw.write_text(sw.read_text().replace('003','004'))
+    sw.write_text(sw.read_text().replace('004','005'))
     page.evaluate('async()=>{await (await navigator.serviceWorker.ready).update()}')
     expect(loc('#offline')).to_have_text('Update available')
     page.once('dialog',lambda d:d.accept())
@@ -77,6 +90,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     expect(loc('#definition')).to_have_text(definitions[answer])
     page.wait_for_timeout(400)
     page.screenshot(path='docs/results.png')
+    check_share('2')
     page.reload()
     expect(loc('dialog')).to_be_visible()
     assert state()['stats'][0]['played']==1
@@ -87,6 +101,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     expect(loc('.answer')).to_have_text(state()['game']['answer'])
     expect(loc('#definition')).to_have_text(definitions[state()['game']['answer']])
     assert state()['game']['end']=='lost'
+    check_share('X')
     page.get_by_text('New game',exact=True).last.click()
     assert not state()['game']['rows']
     page.click('#level')
